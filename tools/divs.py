@@ -20,13 +20,14 @@ fresh=sorted(set(px)-set(D["px"])); gone=sorted(set(D["px"])-set(px)); d=asof+on
 while d<=T:
     z=get(f"archives/equities/bhavcopy/pr/PR{d:%d%m%y}.zip","pr.zip") if d.weekday()<5 or d==T else None
     if z:
-        got+=1; close={r["SYMBOL"]:float(r["CLOSE_PRICE"]) for r in map(clean,read(z,"pd")) if r.get("SERIES") in("EQ","BE") and r.get("CLOSE_PRICE")}; seen={}
+        got+=1; close={r["SYMBOL"]:float(r["CLOSE_PRICE"]) for r in map(clean,read(z,"pd")) if r.get("SERIES") in("EQ","BE") and r.get("CLOSE_PRICE")}; seen={}; cut=set()
         for r in map(clean,read(z,"bc")):
             s,p=r["SYMBOL"],r["PURPOSE"].upper()
             if r["SERIES"] not in("EQ","BE") or s not in px or not r["EX_DT"]: continue
             e=r["EX_DT"]; e=dt.datetime.strptime(e,"%Y-%m-%d" if e[4]=="-" else "%d/%m/%Y").date(); n=[float(x) for x in re.findall(r"\d+(?:\.\d+)?",p)]
             k=n[0]/n[1]+1 if p.startswith("BONUS") else n[0]/n[1] if "SPLT" in p else None
-            if k and e==d:
+            if k and e==d and (s,k) not in cut:
+                cut.add((s,k))
                 for q in R.values():
                     if q[0]==s and A(q[1])<=d: q[3]=round(q[3]/k,3)
             elif re.search("DIV|SPDV",p) and not k and n: seen.setdefault((s,e),{})[round(sum(n),3)]=p
